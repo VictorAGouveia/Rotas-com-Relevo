@@ -3,7 +3,7 @@
 > **Projeto final da disciplina DCA3702 — Algoritmos e Estrutura de Dados II (UFRN).**
 > Modelagem da malha viária real de Natal/RN com dados altimétricos SRTM para cálculo e comparação de rotas que minimizam ladeiras utilizando **Dijkstra**, **$A^*$** e **Kruskal**.
 
-**Página interativa** → `https://victoragouveia.github.io/Rotas-com-Relevo/`
+**Página interativa** → https://victoragouveia.github.io/Rotas-com-Relevo/
 **Vídeo de apresentação (até 15 min)** → `https://youtu.be/LINK-DO-VIDEO`
 
 ![Mapa interativo com rotas comparando distância pura e aversão a ladeiras em Natal/RN](docs/img/previa.png)
