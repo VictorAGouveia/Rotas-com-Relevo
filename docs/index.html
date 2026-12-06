@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rotas com Menos Ladeiras — Natal/RN (DCA3702)</title>
+  <meta name="description" content="Mapa interativo de rotas pré-calculadas com menos ladeiras em Natal/RN usando Dijkstra, A* e Kruskal." />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Botão flutuante para abrir/fechar painel no mobile -->
+    <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="Alternar painel lateral" aria-expanded="true">
+      ☰ Painel
+    </button>
+
+    <!-- Painel Lateral -->
+    <aside id="sidebar" class="sidebar" aria-label="Controles do mapa">
+      <header class="sidebar-header">
+        <div class="brand-badge">DCA3702 · UFRN</div>
+        <h1>Rotas com Menos Ladeiras</h1>
+        <p class="subtitle">Malha viária real de Natal/RN com relevo SRTM (14 POIs · 182 pares)</p>
+
+        <!-- Abas de modo do mapa -->
+        <nav class="mode-tabs" role="tablist" aria-label="Modo de visualização">
+          <button id="tab-routes" class="mode-tab active" type="button" role="tab" aria-selected="true" data-mode="routes">
+            Rotas (A* / Dijkstra)
+          </button>
+          <button id="tab-mst" class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="mst">
+            MST (Kruskal)
+          </button>
+        </nav>
+      </header>
+
+      <!-- Aviso de carregamento / erro -->
+      <div id="status-banner" class="status-banner hidden" role="alert"></div>
+
+      <!-- Conteúdo do Modo Rotas -->
+      <section id="panel-routes" class="panel-body">
+        <div class="card">
+          <div class="section-title">Trajeto</div>
+
+          <div class="od-grid">
+            <div class="field">
+              <label for="select-origin">
+                <span class="pin-dot pin-origin">A</span> Origem
+              </label>
+              <select id="select-origin"></select>
+            </div>
+
+            <button id="btn-swap" class="btn-swap" type="button" title="Inverter origem e destino" aria-label="Inverter origem e destino">
+              ⇅
+            </button>
+
+            <div class="field">
+              <label for="select-dest">
+                <span class="pin-dot pin-dest">B</span> Destino
+              </label>
+              <select id="select-dest"></select>
+            </div>
+          </div>
+
+          <div class="presets-block">
+            <span class="presets-label">Rotas em destaque:</span>
+            <div class="presets-list" id="preset-buttons"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header-row">
+            <div class="section-title">Perfis no Mapa</div>
+            <div class="quick-actions">
+              <button id="btn-compare-default" class="link-btn" type="button">α=0 vs α=50</button>
+              <button id="btn-select-all" class="link-btn" type="button">Todos</button>
+            </div>
+          </div>
+          <p class="hint-text">Marque os perfis para sobrepor no mapa. Clique no nome para focar nos detalhes.</p>
+          <div id="profile-toggles" class="profile-list"></div>
+        </div>
+
+        <div class="card" id="metrics-card">
+          <div class="section-header-row">
+            <div class="section-title">Comparativo vs. Distância Pura (α=0)</div>
+            <span id="focused-profile-badge" class="profile-badge"></span>
+          </div>
+
+          <div id="same-route-note" class="info-pill hidden">
+            Neste trajeto, o perfil selecionado segue exatamente o mesmo caminho do baseline α=0.
+          </div>
+
+          <div class="kpi-grid" id="route-kpis"></div>
+
+          <div class="algo-strip" id="algo-benchmark"></div>
+
+          <div class="comparison-table-wrap">
+            <table class="comparison-table" aria-label="Resumo dos perfis visíveis">
+              <thead>
+                <tr>
+                  <th>Perfil</th>
+                  <th>Dist.</th>
+                  <th>Subida</th>
+                  <th>≥ 6%</th>
+                  <th>A* nós</th>
+                </tr>
+              </thead>
+              <tbody id="comparison-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Conteúdo do Modo MST (Kruskal) -->
+      <section id="panel-mst" class="panel-body hidden">
+        <div class="card">
+          <div class="section-title">Árvore Geradora Mínima (K<sub>14</sub>)</div>
+          <p class="hint-text">
+            Conexão mínima entre os 14 POIs usando custos simétricos (média ida/volta). Arestas diferentes do baseline α=0 são destacadas em tracejado.
+          </p>
+          <div class="field">
+            <label for="select-mst-profile">Perfil de custo</label>
+            <select id="select-mst-profile"></select>
+          </div>
+          <div class="kpi-grid" id="mst-kpis"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header-row">
+            <div class="section-title">13 Ligações da Árvore</div>
+            <button id="btn-mst-reset" class="link-btn" type="button">Ver todas</button>
+          </div>
+          <div id="mst-edges-list" class="mst-edges-list"></div>
+        </div>
+      </section>
+
+      <footer class="sidebar-footer">
+        <div id="graph-meta" class="graph-meta">Carregando metadados do grafo...</div>
+      </footer>
+    </aside>
+
+    <!-- Área do Mapa -->
+    <main class="map-stage">
+      <div id="map" role="region" aria-label="Mapa interativo de Natal"></div>
+
+      <!-- Barra flutuante superior direita -->
+      <div class="map-controls-bar">
+        <button id="btn-fit-route" class="map-pill-btn" type="button" title="Centralizar na rota atual">
+          ⌖ Enquadrar rota
+        </button>
+        <button id="btn-fit-natal" class="map-pill-btn" type="button" title="Ver todos os 14 POIs">
+          🗺 Ver todos os POIs
+        </button>
+        <select id="select-basemap" class="map-pill-select" aria-label="Estilo do mapa">
+          <option value="positron" selected>Mapa Claro</option>
+          <option value="osm">OpenStreetMap</option>
+          <option value="dark">Mapa Escuro</option>
+        </select>
+      </div>
+
+      <!-- Legenda flutuante inferior direita -->
+      <div id="map-legend" class="map-legend"></div>
+    </main>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

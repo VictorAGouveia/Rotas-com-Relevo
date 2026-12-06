@@ -1,0 +1,249 @@
+{
+  "graph_stats": {
+    "num_nodes": 10766,
+    "num_edges": 26439,
+    "num_pois": 14,
+    "selfloops": 0,
+    "admissibility_violations": 0,
+    "cost_rounding_mode": "ceil_3_decimals",
+    "elevation_source": "SRTM 1-arc-second (~30m) - S06W036.hgt"
+  },
+  "cost_profiles": {
+    "cost_flat_a0": {
+      "label": "Distância pura (α=0)",
+      "short": "α=0 (Plano)",
+      "alpha": 0.0,
+      "color": "#2563eb"
+    },
+    "cost_mild_a10": {
+      "label": "Aversão leve (α=10)",
+      "short": "α=10 (Leve)",
+      "alpha": 10.0,
+      "color": "#059669"
+    },
+    "cost_med_a25": {
+      "label": "Aversão moderada (α=25)",
+      "short": "α=25 (Moderada)",
+      "alpha": 25.0,
+      "color": "#d97706"
+    },
+    "cost_high_a50": {
+      "label": "Aversão forte (α=50)",
+      "short": "α=50 (Forte)",
+      "alpha": 50.0,
+      "color": "#dc2626"
+    },
+    "cost_steep_quad": {
+      "label": "Penalidade quadrática",
+      "short": "Quadrática",
+      "alpha": null,
+      "color": "#7c3aed"
+    }
+  },
+  "algorithm_benchmark": [
+    {
+      "weight_attr": "cost_flat_a0",
+      "perfil": "Distância pura (α=0)",
+      "dijk_exp_med": 4787.7,
+      "astar_exp_med": 951.61,
+      "reducao_nos_pct": 79.25,
+      "dijk_ms_med": 21.38,
+      "astar_ms_med": 7.33,
+      "speedup_med": 5.84,
+      "dist_med_m": 6606.26,
+      "subida_med_m": 85.47,
+      "steep6_med_m": 284.36,
+      "steep10_med_m": 121.42
+    },
+    {
+      "weight_attr": "cost_mild_a10",
+      "perfil": "Aversão leve (α=10)",
+      "dijk_exp_med": 4771.74,
+      "astar_exp_med": 1320.27,
+      "reducao_nos_pct": 72.13,
+      "dijk_ms_med": 11.86,
+      "astar_ms_med": 5.35,
+      "speedup_med": 3.64,
+      "dist_med_m": 6631.4,
+      "subida_med_m": 77.46,
+      "steep6_med_m": 225.49,
+      "steep10_med_m": 96.4
+    },
+    {
+      "weight_attr": "cost_med_a25",
+      "perfil": "Aversão moderada (α=25)",
+      "dijk_exp_med": 4757.84,
+      "astar_exp_med": 1716.12,
+      "reducao_nos_pct": 64.62,
+      "dijk_ms_med": 15.25,
+      "astar_ms_med": 8.99,
+      "speedup_med": 2.72,
+      "dist_med_m": 6704.33,
+      "subida_med_m": 73.48,
+      "steep6_med_m": 196.32,
+      "steep10_med_m": 94.9
+    },
+    {
+      "weight_attr": "cost_high_a50",
+      "perfil": "Aversão forte (α=50)",
+      "dijk_exp_med": 4762.82,
+      "astar_exp_med": 2183.66,
+      "reducao_nos_pct": 56.03,
+      "dijk_ms_med": 11.1,
+      "astar_ms_med": 8.21,
+      "speedup_med": 2.01,
+      "dist_med_m": 6764.39,
+      "subida_med_m": 71.83,
+      "steep6_med_m": 186.59,
+      "steep10_med_m": 84.94
+    },
+    {
+      "weight_attr": "cost_steep_quad",
+      "perfil": "Penalidade quadrática",
+      "dijk_exp_med": 4778.1,
+      "astar_exp_med": 1483.59,
+      "reducao_nos_pct": 68.85,
+      "dijk_ms_med": 10.86,
+      "astar_ms_med": 5.58,
+      "speedup_med": 3.37,
+      "dist_med_m": 6770.1,
+      "subida_med_m": 73.97,
+      "steep6_med_m": 154.71,
+      "steep10_med_m": 55.5
+    }
+  ],
+  "tradeoff_summary": [
+    {
+      "weight_attr": "cost_flat_a0",
+      "perfil": "Distância pura (α=0)",
+      "rotas_alteradas": 0,
+      "pct_rotas_alteradas": 0.0,
+      "acresc_dist_med_m": 0.0,
+      "acresc_dist_med_pct": 0.0,
+      "econ_subida_med_m": 0.0,
+      "econ_subida_med_pct": 0.0,
+      "econ_steep6_med_m": 0.0,
+      "econ_steep10_med_m": 0.0,
+      "delta_tempo_med_s": 0.0,
+      "m_extra_por_m_subida": 0.0
+    },
+    {
+      "weight_attr": "cost_mild_a10",
+      "perfil": "Aversão leve (α=10)",
+      "rotas_alteradas": 122,
+      "pct_rotas_alteradas": 67.03,
+      "acresc_dist_med_m": 25.15,
+      "acresc_dist_med_pct": 0.43,
+      "econ_subida_med_m": 8.01,
+      "econ_subida_med_pct": 9.21,
+      "econ_steep6_med_m": 58.87,
+      "econ_steep10_med_m": 25.02,
+      "delta_tempo_med_s": -6.25,
+      "m_extra_por_m_subida": 3.14
+    },
+    {
+      "weight_attr": "cost_med_a25",
+      "perfil": "Aversão moderada (α=25)",
+      "rotas_alteradas": 140,
+      "pct_rotas_alteradas": 76.92,
+      "acresc_dist_med_m": 98.07,
+      "acresc_dist_med_pct": 1.52,
+      "econ_subida_med_m": 11.99,
+      "econ_subida_med_pct": 13.06,
+      "econ_steep6_med_m": 88.05,
+      "econ_steep10_med_m": 26.51,
+      "delta_tempo_med_s": -6.97,
+      "m_extra_por_m_subida": 8.18
+    },
+    {
+      "weight_attr": "cost_high_a50",
+      "perfil": "Aversão forte (α=50)",
+      "rotas_alteradas": 146,
+      "pct_rotas_alteradas": 80.22,
+      "acresc_dist_med_m": 158.13,
+      "acresc_dist_med_pct": 2.6,
+      "econ_subida_med_m": 13.64,
+      "econ_subida_med_pct": 14.83,
+      "econ_steep6_med_m": 97.78,
+      "econ_steep10_med_m": 36.47,
+      "delta_tempo_med_s": -7.58,
+      "m_extra_por_m_subida": 11.59
+    },
+    {
+      "weight_attr": "cost_steep_quad",
+      "perfil": "Penalidade quadrática",
+      "rotas_alteradas": 140,
+      "pct_rotas_alteradas": 76.92,
+      "acresc_dist_med_m": 163.84,
+      "acresc_dist_med_pct": 2.75,
+      "econ_subida_med_m": 11.5,
+      "econ_subida_med_pct": 12.52,
+      "econ_steep6_med_m": 129.65,
+      "econ_steep10_med_m": 65.91,
+      "delta_tempo_med_s": -3.31,
+      "m_extra_por_m_subida": 14.25
+    }
+  ],
+  "mst_summary": [
+    {
+      "weight_attr": "cost_flat_a0",
+      "perfil": "Distância pura (α=0)",
+      "num_arestas_mst": 13,
+      "custo_total_mst": 30394.02,
+      "dist_total_mst_km": 30.39,
+      "subida_total_mst_m": 453.3,
+      "ladeira6_total_mst_m": 1988.7,
+      "arestas_comuns_a0": 13,
+      "jaccard_vs_a0": 1.0,
+      "kruskal_ms": 0.1025
+    },
+    {
+      "weight_attr": "cost_mild_a10",
+      "perfil": "Aversão leve (α=10)",
+      "num_arestas_mst": 13,
+      "custo_total_mst": 34476.397,
+      "dist_total_mst_km": 30.63,
+      "subida_total_mst_m": 384.8,
+      "ladeira6_total_mst_m": 1459.4,
+      "arestas_comuns_a0": 12,
+      "jaccard_vs_a0": 0.857,
+      "kruskal_ms": 0.0562
+    },
+    {
+      "weight_attr": "cost_med_a25",
+      "perfil": "Aversão moderada (α=25)",
+      "num_arestas_mst": 13,
+      "custo_total_mst": 40184.867,
+      "dist_total_mst_km": 30.72,
+      "subida_total_mst_m": 378.6,
+      "ladeira6_total_mst_m": 1368.5,
+      "arestas_comuns_a0": 12,
+      "jaccard_vs_a0": 0.857,
+      "kruskal_ms": 0.0545
+    },
+    {
+      "weight_attr": "cost_high_a50",
+      "perfil": "Aversão forte (α=50)",
+      "num_arestas_mst": 13,
+      "custo_total_mst": 49508.414,
+      "dist_total_mst_km": 30.91,
+      "subida_total_mst_m": 372.1,
+      "ladeira6_total_mst_m": 1479.8,
+      "arestas_comuns_a0": 12,
+      "jaccard_vs_a0": 0.857,
+      "kruskal_ms": 0.0674
+    },
+    {
+      "weight_attr": "cost_steep_quad",
+      "perfil": "Penalidade quadrática",
+      "num_arestas_mst": 13,
+      "custo_total_mst": 38956.545,
+      "dist_total_mst_km": 31.06,
+      "subida_total_mst_m": 374.7,
+      "ladeira6_total_mst_m": 1195.7,
+      "arestas_comuns_a0": 12,
+      "jaccard_vs_a0": 0.857,
+      "kruskal_ms": 0.0514
+    }
+  ]
+}
