@@ -12,9 +12,7 @@
 
 | Nome completo | Matrícula | Participação no trabalho |
 | --- | --- | --- |
-| Nome Completo do(a) Integrante 1 | 20260000001 | Modelagem do grafo, experimentos, página web e vídeo |
-| Nome Completo do(a) Integrante 2 | 20260000002 | *(Preencher ou remover linha caso o trabalho seja individual)* |
-
+| Victor de Alcantara Gouveia | 20220017835 | Desenvolvimento do Projeto |
 ## O problema
 
 Deslocar-se por Natal/RN — especialmente a pé, de bicicleta ou em veículos com restrição de aclive — envolve lidar com dunas, falésias e ladeiras acentuadas (como a região de Mãe Luiza, Ladeira do Sol e Petrópolis). Aplicativos convencionais priorizam apenas a menor distância ou o menor tempo estimado, ignorando o esforço altimétrico.
@@ -101,8 +99,8 @@ Na Árvore Geradora Mínima sobre os 14 POIs, todos os perfis com penalidade de 
 pip install -r requirements.txt
 
 # 2. Executar os notebooks em ordem:
-#    - notebooks/01_coleta_grafo_e_elevacao.ipynb  (baixa malha OSMnx + elevação SRTM e monta os custos)
-#    - notebooks/02_experimentos_rotas_e_mst.ipynb (roda auditoria, Dijkstra, A*, Kruskal e exporta os JSONs)
+#    - notebooks/01_extracao_dados.ipynb  (baixa malha OSMnx + elevação SRTM e monta os custos)
+#    - notebooks/02_experimentos_comparativos_rotas.ipynb (roda auditoria, Dijkstra, A*, Kruskal e exporta os JSONs)
 #    Copiar os 4 JSONs gerados para docs/data/
 
 # 3. Abrir a página localmente (é necessário servidor HTTP por causa do fetch() dos JSONs)
@@ -134,6 +132,7 @@ python -m http.server 8000 --directory docs
 - **Ancoragem dos POIs:** cada ponto de interesse é associado ao nó viário mais próximo no grafo, e não necessariamente à entrada exata do local.
 - **Tempo de viagem:** o tempo estimado utiliza as velocidades padrão inferidas pelo OSMnx, sem considerar semáforos ou congestionamento em tempo real.
 - **MST simétrica:** como a malha viária possui mãos únicas e subidas/descidas assimétricas, a MST sobre $K_{14}$ utiliza o custo médio entre ida e volta para cada par de POIs.
+- **Limitação aos POIs:** As rotas analisadas e os pontos de interesse foram escolhidos previamente, para facilitar a análise e exibição, a admissão de seleção de localização pelo usuário precisa de um backend mais robusto (como, por exemplo, cálculo em tempo real das rotas entre dois pontos).
 
 ## Declaração de uso de IA
 
@@ -141,15 +140,15 @@ O uso de ferramentas de IA neste projeto é declarado abaixo, conforme as diretr
 
 | Modelo | Etapa | Como foi usado | Como o resultado foi revisado |
 | --- | --- | --- | --- |
-| Gemini (Google) | Notebooks e auditoria | Apoio na estruturação dos experimentos (Dijkstra, $A^*$ e Kruskal), checagem de admissibilidade da heurística e exportação dos JSONs | Notebooks executados no Google Colab; resultados validados pela auditoria de 0 violações de admissibilidade e diferença `0.00e+00` entre Dijkstra e $A^*$ |
-| Gemini (Google) | Página web interativa | Geração da estrutura inicial em HTML, CSS e JavaScript com Leaflet para leitura dos JSONs pré-calculados | Testado localmente com `http.server`, ajustado o provedor de tiles do mapa base e conferidas visualmente as rotas e métricas |
-| Gemini (Google) | Documentação (`README.md`) | Redação da estrutura inicial seguindo o modelo da disciplina | Revisado e ajustado pela equipe com os dados, links e capturas finais |
+| Gemini 4 Neon | Notebooks e auditoria | Solicitação da estruturação dos Notebooks com coleta de dados e experimentos (Dijkstra, $A^*$ e Kruskal), com auxílio na checagem de qualidade dos dados | Notebooks executados no Google Colab; resultados validados pela auditoria manual e correspondência com ferramenta de IA |
+| Gemini 4 Neon | Página web interativa | Geração da estrutura inicial em HTML, CSS e JavaScript com Leaflet para leitura dos JSONs pré-calculados | Testado localmente com `http.server`, ajustado o provedor de tiles do mapa base e conferência visual das rotas e métricas |
+| Gemini 4 Neon | Documentação (`README.md`) | Redação da estrutura inicial seguindo o modelo da disciplina | Revisado e ajustado com correções, adições, dados, links e imagens |
 
 ## Lista de conferência da entrega
 
 - [ ] README com nome completo dos integrantes e a divisão do trabalho
-- [ ] Link da página web funcionando
+- [X] Link da página web funcionando
 - [ ] Link do vídeo de até 15 minutos, com todos os integrantes e a câmera aberta
-- [ ] Declaração de uso de IA preenchida
-- [ ] Instruções para reproduzir os resultados
+- [X] Declaração de uso de IA preenchida
+- [X] Instruções para reproduzir os resultados
 - [ ] Submissão feita com o link deste repositório
