@@ -69,16 +69,33 @@
     positron: {
       url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
       attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+      isDark: false,
     },
     osm: {
       url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
       attribution: "&copy; OpenStreetMap contributors",
+      isDark: false,
     },
     dark: {
       url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
       attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+      isDark: true,
     },
   };
+
+  // Paleta hipsométrica calibrada para a altimetria de Natal/RN (0 m a 85+ m)
+  const ELEV_STOPS = [
+    { elev: 0,  r: 186, g: 224, b: 204 }, // 0 m  - planície costeira
+    { elev: 18, r: 224, g: 235, b: 184 }, // 18 m - áreas baixas
+    { elev: 38, r: 245, g: 214, b: 145 }, // 38 m - platô intermediário
+    { elev: 60, r: 226, g: 158, b: 102 }, // 60 m - encostas e dunas
+    { elev: 85, r: 176, g: 98,  b: 72  }, // 85+m - topos (Parque das Dunas / Mãe Luiza / Morro do Careca)
+  ];
+
+  const CONTOUR_INTERVAL_M = 15;
+  const TERRARIUM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+  const FALLBACK_HILLSHADE_URL =
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}";
 
   const state = {
     mode: "routes", // "routes" | "mst"
@@ -94,10 +111,15 @@
     focusedProfile: "cost_high_a50",
     mstProfile: "cost_high_a50",
     focusedMstEdgeIdx: null,
+    currentBasemap: "positron",
+    showRelief: true, // Inicia ativado; altere para false se preferir começar desligado
+    reliefUsingFallback: false,
   };
 
   let map;
   let tileLayer;
+  let reliefPane;
+  let reliefLayer;
   let routeLayerGroup;
   let mstLayerGroup;
   let poiLayerGroup;
@@ -132,6 +154,7 @@
     graphMeta: document.getElementById("graph-meta"),
     btnFitRoute: document.getElementById("btn-fit-route"),
     btnFitNatal: document.getElementById("btn-fit-natal"),
+    btnToggleRelief: document.getElementById("btn-toggle-relief"),
     selectBasemap: document.getElementById("select-basemap"),
     mapLegend: document.getElementById("map-legend"),
   };
@@ -178,6 +201,317 @@
     throw lastErr || new Error(`Arquivo ${filename} não encontrado.`);
   }
 
+  // ==================== CAMADA DE RELEVO (DEM + HILLSHADE + CURVAS) ====================
+
+  function injectReliefStyles() {
+    if (document.getElementById("relief-inline-styles")) return;
+    const style = document.createElement("style");
+    style.id = "relief-inline-styles";
+    style.textContent = `
+      .map-pill-btn.toggle-active {
+        background: #2563eb;
+        border-color: #1d4ed8;
+        color: #ffffff;
+      }
+      .map-pill-btn.toggle-active:hover {
+        background: #1d4ed8;
+        border-color: #1e40af;
+        color: #ffffff;
+      }
+      .legend-relief-section {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #e2e8f0;
+      }
+      .legend-relief-bar {
+        height: 9px;
+        border-radius: 999px;
+        margin: 5px 0 3px;
+        border: 1px solid rgba(15, 23, 42, 0.14);
+        background: linear-gradient(90deg, #bae0cc 0%, #e0ebb8 22%, #f5d691 48%, #e29e66 74%, #b06248 100%);
+      }
+      .legend-relief-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10.5px;
+        color: #64748b;
+      }
+      .legend-relief-note {
+        margin-top: 3px;
+        font-size: 10.5px;
+        color: #64748b;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function ensureReliefToggleButton() {
+    injectReliefStyles();
+    if (el.btnToggleRelief) return;
+
+    const controlsBar = document.querySelector(".map-controls-bar");
+    if (!controlsBar) return;
+
+    const btn = document.createElement("button");
+    btn.id = "btn-toggle-relief";
+    btn.className = "map-pill-btn";
+    btn.type = "button";
+    btn.title = "Ativar ou desativar camada de relevo altimétrico";
+    btn.textContent = "⛰ Relevo";
+
+    if (el.selectBasemap && el.selectBasemap.parentElement === controlsBar) {
+      controlsBar.insertBefore(btn, el.selectBasemap);
+    } else {
+      controlsBar.appendChild(btn);
+    }
+    el.btnToggleRelief = btn;
+  }
+
+  function sampleElevationColor(elev) {
+    if (elev <= ELEV_STOPS[0].elev) {
+      return [ELEV_STOPS[0].r, ELEV_STOPS[0].g, ELEV_STOPS[0].b];
+    }
+    const last = ELEV_STOPS[ELEV_STOPS.length - 1];
+    if (elev >= last.elev) {
+      return [last.r, last.g, last.b];
+    }
+    for (let i = 0; i < ELEV_STOPS.length - 1; i++) {
+      const a = ELEV_STOPS[i];
+      const b = ELEV_STOPS[i + 1];
+      if (elev >= a.elev && elev <= b.elev) {
+        const t = (elev - a.elev) / (b.elev - a.elev);
+        return [
+          a.r + (b.r - a.r) * t,
+          a.g + (b.g - a.g) * t,
+          a.b + (b.b - a.b) * t,
+        ];
+      }
+    }
+    return [last.r, last.g, last.b];
+  }
+
+  function createDemReliefLayer() {
+    let terrariumErrors = 0;
+    let terrariumSuccesses = 0;
+
+    const DemGridLayer = L.GridLayer.extend({
+      createTile: function (coords, done) {
+        const tile = document.createElement("canvas");
+        const size = this.getTileSize();
+        tile.width = size.x;
+        tile.height = size.y;
+
+        const z = Math.min(coords.z, 15);
+        const url = TERRARIUM_URL
+          .replace("{z}", z)
+          .replace("{x}", coords.x)
+          .replace("{y}", coords.y);
+
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+
+        img.onload = () => {
+          terrariumSuccesses += 1;
+          try {
+            const ctx = tile.getContext("2d");
+            const w = tile.width;
+            const h = tile.height;
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const src = ctx.getImageData(0, 0, w, h);
+            const data = src.data;
+            const elev = new Float32Array(w * h);
+
+            // Decodifica elevação Terrarium: (R * 256 + G + B / 256) - 32768
+            for (let i = 0, p = 0; i < elev.length; i++, p += 4) {
+              elev[i] = data[p] * 256 + data[p + 1] + data[p + 2] / 256 - 32768;
+            }
+
+            // Resolução em metros/pixel na latitude de Natal (~ -5.81°)
+            const metersPerPx = (156543.03392 * 0.9949) / Math.pow(2, z);
+            const zFactor = z <= 12 ? 6.0 : z === 13 ? 4.5 : 3.5;
+
+            const out = ctx.createImageData(w, h);
+            const outData = out.data;
+
+            for (let y = 0; y < h; y++) {
+              const yUp = y > 0 ? y - 1 : 0;
+              const yDn = y < h - 1 ? y + 1 : h - 1;
+              const dySpan = y > 0 && y < h - 1 ? 2 * metersPerPx : metersPerPx;
+
+              for (let x = 0; x < w; x++) {
+                const idx = y * w + x;
+                const e = elev[idx];
+                const outIdx = idx * 4;
+
+                // Mantém o oceano transparente
+                if (e <= 0.5) {
+                  outData[outIdx + 3] = 0;
+                  continue;
+                }
+
+                const xLt = x > 0 ? x - 1 : 0;
+                const xRt = x < w - 1 ? x + 1 : w - 1;
+                const dxSpan = x > 0 && x < w - 1 ? 2 * metersPerPx : metersPerPx;
+
+                const eLt = elev[y * w + xLt];
+                const eRt = elev[y * w + xRt];
+                const eUp = elev[yUp * w + x];
+                const eDn = elev[yDn * w + x];
+
+                // Gradientes ENU (x Leste, y Norte) + sombreamento com sol a Noroeste (315°, alt 45°)
+                const dzdx = ((eRt - eLt) / dxSpan) * zFactor;
+                const dzdy = ((eUp - eDn) / dySpan) * zFactor;
+                const invNorm = 1 / Math.sqrt(dzdx * dzdx + dzdy * dzdy + 1);
+                const dot = (0.5 * dzdx - 0.5 * dzdy + 0.70710678) * invNorm;
+                const shade = Math.max(0.68, Math.min(1.26, 0.72 + 0.58 * dot));
+
+                let [r, g, b] = sampleElevationColor(e);
+                r *= shade;
+                g *= shade;
+                b *= shade;
+
+                // Curvas de nível discretas a cada 15 m
+                if (e >= 4 && x < w - 1 && y < h - 1) {
+                  const band = Math.floor(e / CONTOUR_INTERVAL_M);
+                  const bandRt = Math.floor(eRt / CONTOUR_INTERVAL_M);
+                  const bandDn = Math.floor(eDn / CONTOUR_INTERVAL_M);
+                  if ((eRt > 2 && band !== bandRt) || (eDn > 2 && band !== bandDn)) {
+                    r = r * 0.68 + 72 * 0.32;
+                    g = g * 0.68 + 48 * 0.32;
+                    b = b * 0.68 + 34 * 0.32;
+                  }
+                }
+
+                outData[outIdx] = Math.max(0, Math.min(255, r));
+                outData[outIdx + 1] = Math.max(0, Math.min(255, g));
+                outData[outIdx + 2] = Math.max(0, Math.min(255, b));
+                outData[outIdx + 3] = 235;
+              }
+            }
+
+            ctx.putImageData(out, 0, 0);
+            done(null, tile);
+          } catch (err) {
+            done(err, tile);
+          }
+        };
+
+        img.onerror = () => {
+          terrariumErrors += 1;
+          if (terrariumErrors >= 3 && terrariumSuccesses === 0 && !state.reliefUsingFallback) {
+            activateFallbackReliefLayer();
+          }
+          done(null, tile);
+        };
+
+        img.src = url;
+        return tile;
+      },
+    });
+
+    return new DemGridLayer({
+      pane: "reliefPane",
+      maxNativeZoom: 15,
+      maxZoom: 19,
+      opacity: 0.64,
+      attribution: "Relevo &copy; Mapzen / AWS Terrain Tiles (SRTM)",
+    });
+  }
+
+  function activateFallbackReliefLayer() {
+    state.reliefUsingFallback = true;
+    const wasVisible = state.showRelief && reliefLayer && map.hasLayer(reliefLayer);
+    if (reliefLayer && map.hasLayer(reliefLayer)) {
+      map.removeLayer(reliefLayer);
+    }
+    reliefLayer = L.tileLayer(FALLBACK_HILLSHADE_URL, {
+      pane: "reliefPane",
+      maxNativeZoom: 16,
+      maxZoom: 19,
+      opacity: 0.52,
+      attribution: "Hillshade &copy; Esri",
+    });
+    if (wasVisible) {
+      reliefLayer.addTo(map);
+      syncReliefStyling();
+      refreshCurrentLegend();
+    }
+  }
+
+  function syncReliefStyling() {
+    if (!reliefPane || !reliefLayer) return;
+    const isDark = BASEMAPS[state.currentBasemap]?.isDark === true;
+    if (isDark) {
+      reliefPane.style.mixBlendMode = "normal";
+      reliefLayer.setOpacity(state.reliefUsingFallback ? 0.32 : 0.38);
+    } else {
+      reliefPane.style.mixBlendMode = "multiply";
+      reliefLayer.setOpacity(state.reliefUsingFallback ? 0.52 : 0.64);
+    }
+  }
+
+  function updateReliefToggleUi() {
+    if (!el.btnToggleRelief) return;
+    el.btnToggleRelief.classList.toggle("toggle-active", state.showRelief);
+    el.btnToggleRelief.setAttribute("aria-pressed", String(state.showRelief));
+    el.btnToggleRelief.textContent = state.showRelief ? "⛰ Relevo: ON" : "⛰ Relevo";
+  }
+
+  function setReliefVisible(visible) {
+    state.showRelief = Boolean(visible);
+    if (!reliefLayer) {
+      reliefLayer = createDemReliefLayer();
+    }
+
+    if (state.showRelief) {
+      if (!map.hasLayer(reliefLayer)) {
+        reliefLayer.addTo(map);
+      }
+      syncReliefStyling();
+    } else if (map.hasLayer(reliefLayer)) {
+      map.removeLayer(reliefLayer);
+    }
+
+    updateReliefToggleUi();
+    refreshCurrentLegend();
+  }
+
+  function getReliefLegendHtml() {
+    if (!state.showRelief) return "";
+    if (state.reliefUsingFallback) {
+      return `
+        <div class="legend-relief-section">
+          <div class="legend-title">Relevo (Sombreamento)</div>
+          <div class="legend-relief-note">Sombreamento topográfico Esri Hillshade ativo.</div>
+        </div>
+      `;
+    }
+    return `
+      <div class="legend-relief-section">
+        <div class="legend-title">Relevo (Altitude SRTM)</div>
+        <div class="legend-relief-bar"></div>
+        <div class="legend-relief-labels">
+          <span>0 m</span>
+          <span>45 m</span>
+          <span>85+ m</span>
+        </div>
+        <div class="legend-relief-note">Curvas de nível a cada ${CONTOUR_INTERVAL_M} m</div>
+      </div>
+    `;
+  }
+
+  function refreshCurrentLegend() {
+    if (state.mode === "routes") {
+      const orderedKeys = PROFILE_ORDER.filter((k) => state.selectedProfiles.has(k));
+      renderLegendRoutes(orderedKeys);
+    } else {
+      renderLegendMst();
+    }
+  }
+
+  // ==================== INICIALIZAÇÃO DO MAPA ====================
+
   function initMap() {
     map = L.map("map", {
       center: [-5.8145, -35.1975],
@@ -185,15 +519,25 @@
       zoomControl: true,
     });
 
-    setBasemap("positron");
+    // Painel intermediário para o relevo ficar acima do mapa base e abaixo das rotas/POIs
+    reliefPane = map.createPane("reliefPane");
+    reliefPane.style.zIndex = "250";
+    reliefPane.style.pointerEvents = "none";
+
+    setBasemap(state.currentBasemap);
 
     routeLayerGroup = L.layerGroup().addTo(map);
     mstLayerGroup = L.layerGroup().addTo(map);
     poiLayerGroup = L.layerGroup().addTo(map);
+
+    ensureReliefToggleButton();
+    setReliefVisible(state.showRelief);
   }
 
   function setBasemap(key) {
-    const cfg = BASEMAPS[key] || BASEMAPS.positron;
+    const resolvedKey = BASEMAPS[key] ? key : "positron";
+    state.currentBasemap = resolvedKey;
+    const cfg = BASEMAPS[resolvedKey];
     if (tileLayer) {
       map.removeLayer(tileLayer);
     }
@@ -201,6 +545,8 @@
       maxZoom: 19,
       attribution: cfg.attribution,
     }).addTo(map);
+
+    syncReliefStyling();
   }
 
   function createPinIcon(letter, typeClass) {
@@ -615,6 +961,7 @@
     el.mapLegend.innerHTML = `
       <div class="legend-title">Perfis visíveis</div>
       ${items}
+      ${getReliefLegendHtml()}
     `;
   }
 
@@ -636,6 +983,26 @@
       set.add([e.u, e.v].sort().join("__"));
     });
     return set;
+  }
+
+  function renderLegendMst() {
+    const isBaseline = state.mstProfile === "cost_flat_a0";
+    el.mapLegend.innerHTML = `
+      <div class="legend-title">MST — ${state.profiles[state.mstProfile]?.short || state.mstProfile}</div>
+      <div class="legend-item">
+        <span class="legend-line" style="background:${isBaseline ? "#2563eb" : "#0f766e"}"></span>
+        <span>${isBaseline ? "Ligação da MST (α=0)" : "Ligação comum ao α=0"}</span>
+      </div>
+      ${
+        !isBaseline
+          ? `<div class="legend-item">
+               <span class="legend-line dashed" style="border-color:#dc2626"></span>
+               <span>Nova ligação (desvio de relevo)</span>
+             </div>`
+          : ""
+      }
+      ${getReliefLegendHtml()}
+    `;
   }
 
   function renderMstMode(shouldFit = false) {
@@ -768,22 +1135,7 @@
     }
 
     renderPoiMarkers();
-
-    el.mapLegend.innerHTML = `
-      <div class="legend-title">MST — ${state.profiles[state.mstProfile]?.short || state.mstProfile}</div>
-      <div class="legend-item">
-        <span class="legend-line" style="background:${isBaseline ? "#2563eb" : "#0f766e"}"></span>
-        <span>${isBaseline ? "Ligação da MST (α=0)" : "Ligação comum ao α=0"}</span>
-      </div>
-      ${
-        !isBaseline
-          ? `<div class="legend-item">
-               <span class="legend-line dashed" style="border-color:#dc2626"></span>
-               <span>Nova ligação (desvio de relevo)</span>
-             </div>`
-          : ""
-      }
-    `;
+    renderLegendMst();
   }
 
   function setMode(mode) {
@@ -883,6 +1235,12 @@
     el.btnFitRoute.addEventListener("click", fitCurrentView);
     el.btnFitNatal.addEventListener("click", fitAllPois);
     el.selectBasemap.addEventListener("change", () => setBasemap(el.selectBasemap.value));
+
+    if (el.btnToggleRelief) {
+      el.btnToggleRelief.addEventListener("click", () => {
+        setReliefVisible(!state.showRelief);
+      });
+    }
 
     el.sidebarToggle.addEventListener("click", () => {
       const collapsed = el.sidebar.classList.toggle("collapsed");
