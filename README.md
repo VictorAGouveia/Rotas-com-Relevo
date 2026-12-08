@@ -6,7 +6,7 @@
 **Página interativa** → https://victoragouveia.github.io/Rotas-com-Relevo/
 **Vídeo de apresentação** → `https://youtu.be/LINK-DO-VIDEO`
 
-![Mapa interativo com rotas comparando distância pura e aversão a ladeiras em Natal/RN](docs/img/previa.png)
+![Mapa interativo com rotas comparando distância pura e aversão a ladeiras em Natal/RN](img/previa.png)
 
 ## Equipe
 
@@ -51,11 +51,11 @@ Os números abaixo foram obtidos nos notebooks do repositório (910 instâncias:
 
 Como a distância em linha reta (Haversine) é sempre menor ou igual ao comprimento real da aresta — e os termos de penalidade altimétrica são não negativos —, a heurística permanece admissível em todos os cinco perfis. À medida que o peso do relevo cresce, a diferença relativa entre a heurística puramente geométrica e o custo real aumenta, explicando a redução gradual (mas ainda expressiva) da poda do $A^*$.
 
-![Comparação de rotas entre distância pura e aversão a ladeiras](docs/img/rota.png)
+![Comparação de rotas entre distância pura e aversão a ladeiras](img/rota.png)
 
 Na Árvore Geradora Mínima sobre os 14 POIs, todos os perfis com penalidade de relevo substituem a ligação íngreme *Ladeira do Sol ↔ Escadaria de Mãe Luiza* por *Ladeira do Sol ↔ Praia de Mãe Luiza* (12 de 13 arestas em comum), evitando o aclive mais severo da malha.
 
-![Árvore Geradora Mínima de Kruskal destacando a ligação alterada pelo relevo](docs/img/mst.png)
+![Árvore Geradora Mínima de Kruskal destacando a ligação alterada pelo relevo](img/mst.png)
 
 ### Como a MST com relevo é calculada
 
