@@ -4,7 +4,7 @@
 > Modelagem da malha viária real de Natal/RN com dados altimétricos SRTM para cálculo e comparação de rotas que minimizam ladeiras utilizando **Dijkstra**, **$A^*$** e **Kruskal**.
 
 **Página interativa** → https://victoragouveia.github.io/Rotas-com-Relevo/
-**Vídeo de apresentação (até 15 min)** → `https://youtu.be/LINK-DO-VIDEO`
+**Vídeo de apresentação** → `https://youtu.be/LINK-DO-VIDEO`
 
 ![Mapa interativo com rotas comparando distância pura e aversão a ladeiras em Natal/RN](docs/img/previa.png)
 
@@ -132,7 +132,7 @@ python -m http.server 8000 --directory docs
 - **Ancoragem dos POIs:** cada ponto de interesse é associado ao nó viário mais próximo no grafo, e não necessariamente à entrada exata do local.
 - **Tempo de viagem:** o tempo estimado utiliza as velocidades padrão inferidas pelo OSMnx, sem considerar semáforos ou congestionamento em tempo real.
 - **MST simétrica:** como a malha viária possui mãos únicas e subidas/descidas assimétricas, a MST sobre $K_{14}$ utiliza o custo médio entre ida e volta para cada par de POIs.
-- **Limitação aos POIs:** As rotas analisadas e os pontos de interesse foram escolhidos previamente, para facilitar a análise e exibição, a admissão de seleção de localização pelo usuário precisa de um backend mais robusto (como, por exemplo, cálculo em tempo real das rotas entre dois pontos).
+- **Limitação aos POIs:** As rotas analisadas e os pontos de interesse foram escolhidos previamente, para facilitar a análise e exibição, a admissão de seleção de localização pelo usuário precisa de um back-end mais robusto (permitindo, por exemplo, cálculo em tempo real das rotas entre dois pontos).
 
 ## Declaração de uso de IA
 
@@ -146,7 +146,7 @@ O uso de ferramentas de IA neste projeto é declarado abaixo, conforme as diretr
 
 ## Lista de conferência da entrega
 
-- [ ] README com nome completo dos integrantes e a divisão do trabalho
+- [X] README com nome completo dos integrantes e a divisão do trabalho
 - [X] Link da página web funcionando
 - [ ] Link do vídeo de até 15 minutos, com todos os integrantes e a câmera aberta
 - [X] Declaração de uso de IA preenchida
