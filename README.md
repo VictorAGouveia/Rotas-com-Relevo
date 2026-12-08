@@ -4,7 +4,7 @@
 > Modelagem da malha viária real de Natal/RN com dados altimétricos SRTM para cálculo e comparação de rotas que minimizam ladeiras utilizando **Dijkstra**, **$A^*$** e **Kruskal**.
 
 **Página interativa** → https://victoragouveia.github.io/Rotas-com-Relevo/
-**Vídeo de apresentação** → `https://youtu.be/LINK-DO-VIDEO`
+**Vídeo de apresentação** → https://youtu.be/FdoRZh3q6Uc
 
 ![Mapa interativo com rotas comparando distância pura e aversão a ladeiras em Natal/RN](img/previa.png)
 
@@ -139,7 +139,7 @@ O uso de ferramentas de IA neste projeto é declarado abaixo, conforme as diretr
 
 - [X] README com nome completo dos integrantes e a divisão do trabalho
 - [X] Link da página web funcionando
-- [ ] Link do vídeo de até 15 minutos, com todos os integrantes e a câmera aberta
+- [X] Link do vídeo de até 15 minutos, com todos os integrantes e a câmera aberta
 - [X] Declaração de uso de IA preenchida
 - [X] Instruções para reproduzir os resultados
-- [ ] Submissão feita com o link deste repositório
+- [X] Submissão feita com o link deste repositório
